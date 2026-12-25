@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Beatlabor</title>
-<meta name="claude:search" content="Ein Musikstudio im Browser: ein Step-Sequencer mit synthetischen Drums, 808-Bass und Keys zum Bauen eigener Beats, dazu ein Remix-Studio mit zwei Decks für eigene MP3-Dateien. Man mischt manuell mit Crossfader, Filter, Tempo-Sync und Loops oder lässt ein Arrangement automatisch bzw. per KI planen und exportiert das Ergebnis als WAV. Optik wie eine Drum-Machine mit farbigen Pads.">
+<meta name="claude:search" content="Ein Musikstudio im Browser: ein Step-Sequencer mit synthetischen Drums, 808-Bass und Keys zum Bauen eigener Beats, dazu ein Remix-Studio mit zwei Decks für eigene MP3-Dateien. Man mischt manuell mit Crossfader, Filter, Tempo-Sync und Loops oder lässt ein Arrangement automatisch bzw. per KI planen und exportiert das Ergebnis als WAV. Eine Sammlung wandelt Videos in MP3 um und speichert sie zur Nutzung in beiden Bereichen. Optik wie eine Drum-Machine mit farbigen Pads.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&display=swap" rel="stylesheet">
 <style>
@@ -39,7 +39,7 @@ nav button{min-height:44px;padding:0 18px;border:0;border-radius:9px;background:
 nav button[aria-selected=true]{background:var(--acc);color:#fff}
 </style>
 <header><div class="w"><h1>Beat<i>labor</i></h1>
-<nav role="tablist"><button role="tab" id="tb-beat" aria-selected="true">Beat-Maker</button><button role="tab" id="tb-mix" aria-selected="false">Remix-Studio</button></nav></div></header>
+<nav role="tablist"><button role="tab" id="tb-beat" aria-selected="true">Beat-Maker</button><button role="tab" id="tb-mix" aria-selected="false">Remix-Studio</button><button role="tab" id="tb-lib" aria-selected="false">Sammlung</button></nav></div></header>
 
 <style>
 .transport{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;padding:18px 0 14px}
@@ -176,10 +176,43 @@ canvas.wf{width:100%;height:96px;display:block;border-radius:10px;background:var
 </div>
 </section>
 
+
+<style>
+#v-lib{display:none;padding-top:18px;padding-bottom:48px}
+.conv{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px}
+.prog{height:10px;border-radius:9px;background:var(--pn2);overflow:hidden;margin-top:10px}
+.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.items{display:grid;gap:10px;margin-top:14px}
+.item{background:var(--pn);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;align-items:center}
+.item .nm2{font-weight:700;border:0;border-bottom:1px dashed transparent;background:none;font-size:17px;padding:4px 0;width:100%;border-radius:0}
+.item .nm2:hover,.item .nm2:focus{border-bottom-color:var(--line);outline:none}
+.item .meta{font-size:13px;color:var(--mut)}
+.item audio{width:100%;height:40px;grid-column:1/-1}
+.item .acts{display:flex;flex-wrap:wrap;gap:6px;grid-column:1/-1;align-items:center}
+.item .acts .bt{min-height:40px;padding:0 12px;font-size:14px}
+.item .acts input{width:76px;min-height:40px}
+.tagc{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:99px;background:var(--pn2);margin-right:6px;color:var(--ink)}
+.item .msg{grid-column:1/-1;margin:0}
+@media(max-width:760px){.conv{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){nav{width:100%;margin-left:0}nav button{flex:1;padding:0 8px;font-size:14px;white-space:nowrap}}
+</style>
+<section id="v-lib" class="w">
+<div class="conv">
+<div class="deck" style="--dc:var(--acc)"><h2>Video in MP3 umwandeln</h2>
+<label class="drop" id="vdrop"><b>Video hierher ziehen</b><span>oder tippen, um Videos auszuwählen</span><span class="hint">MP4, MOV, WebM, MKV … – Audiodateien wie MP3 oder WAV gehen auch</span><input type="file" id="vfile" accept="video/*,audio/*,.mp4,.mov,.m4v,.webm,.mkv,.mp3,.wav,.m4a,.ogg" multiple hidden></label>
+<div class="prog" id="vprog" hidden><i id="vbar"></i></div><div class="msg" id="vmsg"></div></div>
+<div class="deck" style="--dc:var(--ink)"><h2>So funktioniert die Sammlung</h2><p class="hint" style="margin:0">Die Tonspur wird direkt in deinem Browser aus dem Video gelöst und als MP3 hier gespeichert – nichts wird hochgeladen. Von hier lädst du jeden Titel mit einem Klick in Deck A oder B des Remix-Studios oder nutzt einen Ausschnitt (bis 8 Sekunden ab der gewählten Stelle) als Sound-FX- oder Adlib-Sample im Beat-Maker. Beats, Remixe und Aufnahmen legst du mit „Zur Sammlung“ ebenfalls hier ab. Die Sammlung bleibt in diesem Browser gespeichert.</p>
+<label class="c" style="margin-top:12px">MP3-Qualität<select id="kbps"><option value="128">128 kbit/s (kleinere Dateien)</option><option value="192" selected>192 kbit/s</option><option value="320">320 kbit/s (beste Qualität)</option></select></label></div>
+</div>
+<h2 style="margin:24px 0 0;font-size:26px">Deine Sammlung <span class="hint" id="libn"></span></h2>
+<div class="items" id="items"></div>
+</section>
+
 <script>
 {
 const $=i=>document.getElementById(i);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const NOTES=["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
 const SC=[0,3,5,7,10,12,15,17];
 const INST=[
@@ -353,7 +386,7 @@ $("bars").addEventListener("click",e=>{const b=e.target.closest("[data-bar]");if
  if(a==="all")fillBars(S.page);if(a==="clr")for(const i of INST)for(let k=0;k<16;k++)S.grid[i.id][o+k]=0;paint()});
 $("bars").addEventListener("change",e=>{if(e.target.id==="follow"){S.follow=e.target.checked;store();snapshot()}});
 $("sfile").onchange=async e=>{const f=e.target.files[0],id=sampleFor;e.target.value="";if(!f||!id)return;ac();try{const ab=await f.arrayBuffer();const b=await ctx.decodeAudioData(ab.slice(0));b.nm=f.name;CUST[id]=b;S.snd[id]=SND[id].length-1;idbSet("s-"+id,{name:f.name,data:ab});paint();voice(ctx,beatBus,id,ctx.currentTime+.02,S.vol[id]/100,1,S.key)}catch(x){$("bout").innerHTML=`<p class="msg err">Diese Datei konnte nicht als Sample gelesen werden.</p>`}};
-let dbp=null;const idb=()=>dbp||(dbp=new Promise((res,rej)=>{try{const r=indexedDB.open("beatlabor",1);r.onupgradeneeded=()=>r.result.createObjectStore("s");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(x){rej(x)}}));
+let dbp=null;const idb=()=>dbp||(dbp=new Promise((res,rej)=>{try{const r=indexedDB.open("beatlabor",2);r.onupgradeneeded=()=>{const db=r.result;if(!db.objectStoreNames.contains("s"))db.createObjectStore("s");if(!db.objectStoreNames.contains("lib"))db.createObjectStore("lib",{keyPath:"id"})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(x){rej(x)}}));
 async function idbSet(k,v){try{const db=await idb();db.transaction("s","readwrite").objectStore("s").put(v,k)}catch(x){}}
 async function idbGet(k){try{const db=await idb();return await new Promise(res=>{const q=db.transaction("s").objectStore("s").get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)})}catch(x){return null}}
 async function restoreSamples(){for(const id of["fx","vox"]){const r=await idbGet("s-"+id);if(!r||!r.data)continue;try{const oc=new OfflineAudioContext(2,1,44100);const b=await oc.decodeAudioData(r.data.slice(0));b.nm=r.name||"Sample";CUST[id]=b}catch(x){}}if(Object.keys(CUST).length)paint()}
@@ -375,7 +408,7 @@ $("rand").onclick=()=>{pushUndo();const P={kick:[.95,0,.1,0,.15,0,.25,.1,.5,0,.3
  if(S.len>1){const L=(S.len-1)*16;for(let k=12;k<16;k++){if(Math.random()<.55)S.grid.snare[L+k]=1;if(Math.random()<.3)S.grid.tom[L+k]=1}for(let b=1;b<S.len;b++)for(let k=1;k<16;k+=2)if(Math.random()<.2)S.grid.hat[b*16+k]=S.grid.hat[b*16+k]?0:1}paint()};
 addEventListener("keydown",e=>{if(e.code==="Space"&&!/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName)){e.preventDefault();playing?stopBeat():startBeat()}});
 
-let DL=null,AI=null;
+let DL=null,AI=null,LIB=[];
 (async()=>{try{DL=await window.claude?.use?.("downloads")}catch(e){}})();
 (async()=>{try{AI=await window.claude?.use?.("sample")}catch(e){}updAI()})();
 function wav(b){const ch=Math.min(2,b.numberOfChannels),len=b.length,ab=new ArrayBuffer(44+len*ch*2),v=new DataView(ab),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
@@ -383,13 +416,52 @@ function wav(b){const ch=Math.min(2,b.numberOfChannels),len=b.length,ab=new Arra
  const d=[];for(let c=0;c<ch;c++)d.push(b.getChannelData(c));let o=44;for(let i=0;i<len;i++)for(let c=0;c<ch;c++){const s=Math.max(-1,Math.min(1,d[c][i]));v.setInt16(o,s<0?s*32768:s*32767,true);o+=2}
  return new Blob([ab],{type:"audio/wav"})}
 function normalize(b){let pk=0;for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++){const a=Math.abs(d[i]);if(a>pk)pk=a}}if(pk>0){const k=.89/pk;for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<d.length;i++)d[i]*=k}}return b}
-function result(box,blob,name,label){const url=URL.createObjectURL(blob);box.innerHTML=`<div class="res"><audio controls src="${url}"></audio><button class="bt pri">Als WAV speichern</button><span class="hint">${esc(label)}</span></div><div class="msg"></div>`;
- const btn=box.querySelector("button"),m=box.querySelector(".msg");
- btn.onclick=async()=>{if(!DL){const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();m.textContent="Download gestartet: "+name;return}
-  try{await DL.save({filename:name,data:blob});m.textContent="Gespeichert: "+name}catch(e){m.textContent=e&&/declin|cancel|abort/i.test(e.code||e.message||"")?"Speichern abgebrochen.":"Speichern hat nicht geklappt"+(e&&e.message?": "+e.message:".")}}}
+async function saveBlob(blob,name,m){if(!DL){const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);m.textContent="Download gestartet: "+name+". Falls nichts passiert, speichere über das Menü des Players (⋮ → Herunterladen).";return}
+ try{await DL.save({filename:name,data:blob});m.textContent="Gespeichert: "+name}catch(e){m.textContent=e&&/declin|cancel|abort/i.test(e.code||e.message||"")?"Speichern abgebrochen.":"Speichern hat nicht geklappt"+(e&&e.message?": "+e.message:".")}}
+function result(box,blob,name,label,buf,src){const url=URL.createObjectURL(blob);box.innerHTML=`<div class="res"><audio controls src="${url}"></audio><button class="bt pri">Als WAV speichern</button>${buf?`<button class="bt" data-lib>Zur Sammlung</button>`:""}<span class="hint">${esc(label)}</span></div><div class="msg"></div>`;
+ const btn=box.querySelector("button"),m=box.querySelector(".msg"),lb=box.querySelector("[data-lib]");
+ btn.onclick=()=>saveBlob(blob,name,m);
+ if(lb)lb.onclick=async()=>{lb.disabled=true;lb.textContent="Wird als MP3 gespeichert …";try{const mp3=await toMp3(buf,192);await addLib({name:name.replace(/\.[^.]+$/,""),src,dur:buf.duration,mp3});lb.textContent="In der Sammlung";m.textContent="Liegt jetzt in deiner Sammlung."}catch(e){lb.disabled=false;lb.textContent="Zur Sammlung";m.textContent=e.message||"Speichern fehlgeschlagen."}}}
+let lameP=null;
+function loadLame(){if(window.lamejs&&window.lamejs.Mp3Encoder)return Promise.resolve();return lameP||(lameP=new Promise((res,rej)=>{const sc=document.createElement("script");sc.src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js";sc.onload=()=>window.lamejs&&window.lamejs.Mp3Encoder?res():rej(new Error("Der MP3-Encoder fehlt."));sc.onerror=()=>{lameP=null;rej(new Error("Der MP3-Encoder konnte nicht geladen werden. Prüfe deine Internetverbindung."))};document.head.appendChild(sc)}))}
+async function toMp3(buf,kbps,onProg){await loadLame();const ch=Math.min(2,buf.numberOfChannels),enc=new lamejs.Mp3Encoder(ch,buf.sampleRate,kbps),L=buf.getChannelData(0),R=ch>1?buf.getChannelData(1):null,blk=1152*16,out=[];
+ const cv=a=>{const r=new Int16Array(a.length);for(let i=0;i<a.length;i++){const x=Math.max(-1,Math.min(1,a[i]));r[i]=x<0?x*32768:x*32767}return r};
+ for(let i=0,n=0;i<L.length;i+=blk,n++){const l=cv(L.subarray(i,i+blk)),d=R?enc.encodeBuffer(l,cv(R.subarray(i,i+blk))):enc.encodeBuffer(l);if(d.length)out.push(new Uint8Array(d));if(n%24===0){onProg&&onProg(i/L.length);await new Promise(r=>setTimeout(r,0))}}
+ const e=enc.flush();if(e.length)out.push(new Uint8Array(e));onProg&&onProg(1);return new Blob(out,{type:"audio/mpeg"})}
+async function libAll(){try{const db=await idb();return await new Promise(res=>{const q=db.transaction("lib").objectStore("lib").getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>res([])})}catch(x){return[]}}
+async function libPut(it){const db=await idb();await new Promise((res,rej)=>{const tx=db.transaction("lib","readwrite");tx.objectStore("lib").put(it);tx.oncomplete=res;tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error)})}
+async function libDel(id){try{const db=await idb();db.transaction("lib","readwrite").objectStore("lib").delete(id)}catch(x){}}
+async function addLib(o){const it={id:"m"+uid(),name:o.name||"Ohne Titel",src:o.src||"Datei",dur:o.dur||0,size:o.mp3.size,created:Date.now(),mp3:o.mp3};try{await libPut(it)}catch(x){throw new Error("Speichern in der Sammlung fehlgeschlagen – der Browser-Speicher ist vielleicht voll.")}LIB.unshift(it);renderLib();return it}
+const urls=new Map(),fmtSize=b=>b>1048576?(b/1048576).toFixed(1).replace(".",",")+" MB":Math.max(1,Math.round(b/1024))+" KB";
+function itemUrl(it){if(!urls.has(it.id))urls.set(it.id,URL.createObjectURL(it.mp3));return urls.get(it.id)}
+function renderLib(){$("libn").textContent=LIB.length?"· "+LIB.length+" Titel":"";
+ $("items").innerHTML=LIB.length?LIB.map(it=>`<div class="item" data-id="${esc(it.id)}"><div><input class="nm2" value="${esc(it.name)}" aria-label="Name des Titels" data-ren="${esc(it.id)}"><div class="meta"><span class="tagc">${esc(it.src)}</span>${fmtT(it.dur)} · ${fmtSize(it.size)} · ${new Date(it.created).toLocaleDateString("de-AT")}</div></div><button class="bt pri" data-a="dl">MP3 speichern</button><audio controls preload="none" src="${itemUrl(it)}"></audio><div class="acts"><button class="bt" data-a="A">In Deck A</button><button class="bt" data-a="B">In Deck B</button><span class="hint" style="margin-left:6px">Beat-Maker:</span><button class="bt" data-a="fx">Als Sound-FX</button><button class="bt" data-a="vox">Als Adlib</button><label class="c" style="flex-direction:row;align-items:center;gap:6px">ab Sekunde<input type="number" min="0" step="0.5" value="0" data-off aria-label="Sample ab Sekunde"></label><button class="bt" data-a="del" style="margin-left:auto">Löschen</button></div><div class="msg"></div></div>`).join(""):`<p class="hint">Noch leer. Wandle oben ein Video um, oder speichere einen Beat, Remix oder eine Aufnahme mit „Zur Sammlung“.</p>`;
+ for(const X of["A","B"])if(D[X]&&!D[X].buf)D[X].ui()}
+function sliceBuf(b,off,len){const sr=b.sampleRate,s0=Math.min(b.length-1,Math.floor(off*sr)),n=Math.max(1,Math.min(b.length-s0,Math.floor(len*sr))),oc=new OfflineAudioContext(b.numberOfChannels,n,sr),o=oc.createBuffer(b.numberOfChannels,n,sr),f=Math.min(n>>1,Math.floor(sr*.005));
+ for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c).slice(s0,s0+n);for(let i=0;i<f;i++){d[i]*=i/f;d[n-1-i]*=i/f}o.copyToChannel(d,c)}return o}
+async function decodeBlob(bl){const oc=new OfflineAudioContext(2,1,44100);return await oc.decodeAudioData(await bl.arrayBuffer())}
+const safeName=n=>n.replace(/[\\/:*?"<>|#&']+/g," ").replace(/\s+/g," ").trim().slice(0,80)||"titel";
+$("items").addEventListener("click",async e=>{const b=e.target.closest("[data-a]");if(!b)return;const el=b.closest(".item"),it=LIB.find(x=>x.id===el.dataset.id),m=el.querySelector(".msg");if(!it)return;const a=b.dataset.a;
+ if(a==="dl")return saveBlob(it.mp3,safeName(it.name)+".mp3",m);
+ if(a==="A"||a==="B"){ac();setView("mix");D[a].load(new File([it.mp3],it.name+".mp3",{type:"audio/mpeg"}));return}
+ if(a==="fx"||a==="vox"){ac();const off=Math.max(0,+el.querySelector("[data-off]").value||0);try{const full=await decodeBlob(it.mp3);if(off>=full.duration)throw new Error("Die Stelle liegt hinter dem Ende des Titels.");const sb=sliceBuf(full,off,8);sb.nm=it.name;CUST[a]=sb;S.snd[a]=SND[a].length-1;idbSet("s-"+a,{name:it.name,data:await wav(sb).arrayBuffer()});paint();voice(ctx,beatBus,a,ctx.currentTime+.02,S.vol[a]/100,1,S.key);m.textContent=`Ist jetzt das Sample der Spur ${a==="fx"?"Sound-FX":"Adlibs"} im Beat-Maker (${fmtT(off)} bis ${fmtT(Math.min(full.duration,off+8))}).`}catch(x){m.textContent=x.message||"Konnte nicht als Sample genutzt werden."}return}
+ if(a==="del"){if(!b.dataset.c){b.dataset.c=1;b.textContent="Wirklich löschen?";return}await libDel(it.id);LIB=LIB.filter(x=>x!==it);if(urls.has(it.id)){URL.revokeObjectURL(urls.get(it.id));urls.delete(it.id)}renderLib()}});
+$("items").addEventListener("change",e=>{const r=e.target.closest("[data-ren]");if(!r)return;const it=LIB.find(x=>x.id===r.dataset.ren);if(it){it.name=r.value.trim()||it.name;r.value=it.name;libPut(it).catch(()=>{});for(const X of["A","B"])if(!D[X].buf)D[X].ui()}});
+async function convertOne(f){const m=$("vmsg"),pb=$("vprog"),bar=$("vbar"),nm=f.name.replace(/\.[^.]+$/,"");m.className="msg";pb.hidden=false;bar.style.width="3%";m.textContent=`„${nm}“: Tonspur wird gelesen …`;
+ try{if(f.size>900*1048576)throw new Error("Die Datei ist größer als 900 MB – bitte ein kürzeres Video nehmen.");
+  let buf;try{buf=await decodeBlob(f)}catch(x){throw new Error("In dieser Datei wurde keine lesbare Tonspur gefunden. MP4 und WebM klappen am zuverlässigsten.")}
+  const isVid=/^video\//.test(f.type)||/\.(mp4|mov|m4v|webm|mkv|avi)$/i.test(f.name),isMp3=f.type==="audio/mpeg"||/\.mp3$/i.test(f.name);
+  bar.style.width="10%";let mp3;
+  if(isMp3)mp3=f;else{m.textContent=`„${nm}“: wird in MP3 umgewandelt …`;mp3=await toMp3(buf,+$("kbps").value,p=>bar.style.width=(10+p*88)+"%")}
+  await addLib({name:nm,src:isVid?"Video":"Datei",dur:buf.duration,mp3});bar.style.width="100%";m.textContent=`Fertig: „${nm}“ (${fmtT(buf.duration)}) liegt jetzt als MP3 in deiner Sammlung.`}
+ catch(e){m.className="msg err";m.textContent=`„${nm}“: ${e.message||"Umwandeln fehlgeschlagen."}`}
+ setTimeout(()=>{pb.hidden=true;bar.style.width="0"},1200)}
+let convQ=Promise.resolve();
+function convertFiles(fl){for(const f of[...fl])convQ=convQ.then(()=>convertOne(f))}
+{const vd=$("vdrop");vd.ondragover=e=>{e.preventDefault();vd.classList.add("ov")};vd.ondragleave=()=>vd.classList.remove("ov");vd.ondrop=e=>{e.preventDefault();vd.classList.remove("ov");convertFiles(e.dataTransfer.files)};$("vfile").onchange=e=>{const fl=[...e.target.files];e.target.value="";convertFiles(fl)}}
 $("bexp").onclick=async()=>{const b=$("bexp");if(beatEmpty()){$("bout").innerHTML=`<p class="msg">Der Beat ist noch leer.</p>`;return}b.disabled=true;b.textContent="Wird gerendert …";
  try{const bars=S.len*(+$("brep").value),sr=44100,len=bars*240/S.bpm+1.2,oc=new OfflineAudioContext(2,Math.ceil(len*sr),sr),cp=oc.createDynamicsCompressor();cp.threshold.value=-10;cp.ratio.value=4;cp.connect(oc.destination);
-  renderBeat(oc,cp,0,bars,S.bpm);const buf=normalize(await oc.startRendering());result($("bout"),wav(buf),`beat-${S.bpm}bpm-${bars}takte.wav`,`${bars} Takte · ${S.bpm} BPM`)}
+  renderBeat(oc,cp,0,bars,S.bpm);const buf=normalize(await oc.startRendering());result($("bout"),wav(buf),`beat-${S.bpm}bpm-${bars}takte.wav`,`${bars} Takte · ${S.bpm} BPM`,buf,"Beat")}
  catch(e){$("bout").innerHTML=`<p class="msg err">Rendern fehlgeschlagen.</p>`}b.disabled=false;b.textContent="Beat als WAV speichern"};
 
 const fmtT=s=>{s=Math.max(0,s);return Math.floor(s/60)+":"+String(Math.floor(s%60)).padStart(2,"0")};
@@ -409,8 +481,8 @@ class Deck{
  constructor(id){this.id=id;this.el=$("d"+id);this.buf=null;this.pos=0;this.playing=false;this.sync=false;this.tempo=0;this.vol=.9;this.filt=0;this.cue=0;this.loop=null;this.ui()}
  wire(){this.lp=ctx.createBiquadFilter();this.lp.type="lowpass";this.lp.frequency.value=20000;this.hp=ctx.createBiquadFilter();this.hp.type="highpass";this.hp.frequency.value=10;this.g=ctx.createGain();this.lp.connect(this.hp).connect(this.g).connect(mixBus);this.applyGain();this.applyFilt()}
  ui(){const id=this.id;
-  if(!this.buf){this.el.innerHTML=`<h2>Song ${id}</h2><label class="drop" id="dr${id}"><b>MP3 hierher ziehen</b><span>oder tippen, um eine Datei auszuwählen</span><span class="hint">MP3, WAV, M4A, OGG …</span><input type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" hidden id="f${id}"></label>`;
-   const dr=$("dr"+id);dr.ondragover=e=>{e.preventDefault();dr.classList.add("ov")};dr.ondragleave=()=>dr.classList.remove("ov");dr.ondrop=e=>{e.preventDefault();dr.classList.remove("ov");const f=e.dataTransfer.files[0];if(f)this.load(f)};$("f"+id).onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)this.load(f)};return}
+  if(!this.buf){this.el.innerHTML=`<h2>Song ${id}</h2><label class="drop" id="dr${id}"><b>MP3 hierher ziehen</b><span>oder tippen, um eine Datei auszuwählen</span><span class="hint">MP3, WAV, M4A, OGG …</span><input type="file" accept="audio/*,video/*,.mp3,.wav,.m4a,.ogg,.flac,.mp4,.webm" hidden id="f${id}"></label>${LIB.length?`<div class="dctl"><select id="ls${id}" style="flex:1" aria-label="Titel aus der Sammlung laden"><option value="">Aus der Sammlung laden …</option>${LIB.map(it=>`<option value="${esc(it.id)}">${esc(it.name)}</option>`).join("")}</select></div>`:""}`;
+   const dr=$("dr"+id);dr.ondragover=e=>{e.preventDefault();dr.classList.add("ov")};dr.ondragleave=()=>dr.classList.remove("ov");dr.ondrop=e=>{e.preventDefault();dr.classList.remove("ov");const f=e.dataTransfer.files[0];if(f)this.load(f)};$("f"+id).onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)this.load(f)};const ls=$("ls"+id);if(ls)ls.onchange=()=>{const it=LIB.find(x=>x.id===ls.value);if(it){ac();this.load(new File([it.mp3],it.name+".mp3",{type:"audio/mpeg"}))}};return}
   this.el.innerHTML=`<h2>Song ${id} <span title="${esc(this.name)}">${esc(this.name)}</span></h2><canvas class="wf" id="wf${id}" aria-label="Wellenform Song ${id}, antippen zum Springen"></canvas>
   <div class="dctl"><button class="bt hot" id="pl${id}">Abspielen</button><button class="bt" id="cu${id}" title="Zum Cue-Punkt springen; im Stopp setzt es den Cue-Punkt">Cue</button><button class="bt ${this.sync?"on":""}" id="sy${id}" title="Tempo an Master-BPM angleichen">Sync</button><span class="t" id="tm${id}">0:00 / ${fmtT(this.buf.duration)}</span></div>
   <div class="dctl"><span class="hint">Loop</span><div class="lp">${[1,2,4,8].map(n=>`<button class="bt" data-l="${n}">${n}</button>`).join("")}</div><span class="hint">Takte</span>
@@ -423,7 +495,7 @@ class Deck{
   this.el.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>this.setLoop(+b.dataset.l));
   this.cv.onpointerdown=e=>{const r=this.cv.getBoundingClientRect();this.seek((e.clientX-r.left)/r.width*this.buf.duration)};
   this.syncRate();this.draw(true)}
- async load(f){this.el.querySelector(".drop b").textContent="Wird geladen und analysiert …";ac();
+ async load(f){this.stop();this.buf=null;this.loop=null;this.ui();const lb=this.el.querySelector(".drop b");if(lb)lb.textContent="Wird geladen und analysiert …";ac();updAI();
   try{const ab=await f.arrayBuffer();this.buf=await ctx.decodeAudioData(ab);this.name=f.name.replace(/\.[^.]+$/,"");await new Promise(r=>setTimeout(r,20));
    Object.assign(this,analyze(this.buf));this.energy=barEnergy(this);this.pos=0;this.cue=this.phase;this.loop=null;this.ui();updAI()}
   catch(e){this.buf=null;this.ui();this.el.querySelector(".drop b").textContent="Diese Datei konnte nicht gelesen werden. Bitte eine andere probieren."}}
@@ -459,7 +531,7 @@ $("recb").onclick=()=>{ac();const b=$("recb");
  else{comp.disconnect(rec);rec.disconnect();rec=null;b.textContent="Aufnahme starten";b.classList.add("hot");b.classList.remove("on");$("rect").textContent="Nimmt alles auf, was du hier mischst.";
   if(recLen<ctx.sampleRate*.5){$("recout").innerHTML=`<p class="msg">Die Aufnahme war zu kurz.</p>`;return}
   const ab=ctx.createBuffer(2,recLen,ctx.sampleRate);for(let c=0;c<2;c++){const d=ab.getChannelData(c);let o=0;for(const ch of recBufs[c]){d.set(ch,o);o+=ch.length}}recBufs=[];
-  const box=document.createElement("div");box.className="ai";box.innerHTML=`<h2 style="font-size:20px">Deine Aufnahme</h2><div></div>`;$("recout").prepend(box);result(box.lastChild,wav(ab),"mein-remix-"+new Date().toTimeString().slice(0,8).replace(/:/g,"")+".wav",fmtT(ab.duration)+" Minuten")}};
+  const box=document.createElement("div");box.className="ai";box.innerHTML=`<h2 style="font-size:20px">Deine Aufnahme</h2><div></div>`;$("recout").prepend(box);result(box.lastChild,wav(ab),"mein-remix-"+new Date().toTimeString().slice(0,8).replace(/:/g,"")+".wav",fmtT(ab.duration)+" Minuten",ab,"Aufnahme")}};
 
 const FX=["none","lowpass","highpass","stutter","fadein","fadeout"];
 function ready(){return D.A.buf&&D.B.buf}
@@ -516,21 +588,22 @@ async function makeRemix(useAI){if(busy||!ready())return;busy=true;const style=$
  let p;try{if(useAI){m.textContent="Claude hört sich die Analyse an und plant das Arrangement …";try{p=await aiPlan(style,bars,beat)}catch(e){m.className="msg err";m.textContent=(e&&e.code==="rate_limited"?"Die KI ist gerade ausgelastet":"Die KI-Planung hat nicht geklappt")+" – ich nutze stattdessen das automatische Arrangement.";await new Promise(r=>setTimeout(r,1200));p=localPlan(style,bars,beat)}}else p=localPlan(style,bars,beat);
   showPlan(p);m.className="msg";m.textContent="Remix wird berechnet …";await new Promise(r=>setTimeout(r,30));
   const buf=await renderPlan(p);m.textContent=p.title+(p.note?" – "+p.note:"");
-  result($("ares"),wav(buf),"remix-"+style+"-"+p.bpm+"bpm.wav",fmtT(buf.duration)+" · "+p.bpm+" BPM")}
+  result($("ares"),wav(buf),"remix-"+style+"-"+p.bpm+"bpm.wav",fmtT(buf.duration)+" · "+p.bpm+" BPM",buf,"Remix")}
  catch(e){m.className="msg err";m.textContent="Der Remix konnte nicht erstellt werden"+(e&&e.message?": "+e.message:".")}
  busy=false;updAI(false)}
 $("aki").onclick=()=>makeRemix(true);$("aloc").onclick=()=>makeRemix(false);
 
 let view="beat";
-function setView(v){view=v;$("tb-beat").setAttribute("aria-selected",v==="beat");$("tb-mix").setAttribute("aria-selected",v==="mix");$("v-beat").style.display=v==="beat"?"":"none";$("v-mix").style.display=$("v-ai").style.display=v==="mix"?"block":"none";
- if(beatBus)beatBus.gain.value=v==="mix"?$("bvol").value/100:1;try{const h="#"+(v==="mix"?"remix":"beat");if(location.hash!==h&&(v==="mix"||location.hash))history.replaceState(null,"",h)}catch(e){}if(v==="mix"){D.A.draw(true);D.B.draw(true)}}
-$("tb-beat").onclick=()=>setView("beat");$("tb-mix").onclick=()=>setView("mix");
-addEventListener("hashchange",()=>setView(location.hash==="#remix"?"mix":"beat"));
+function setView(v){view=v;$("tb-beat").setAttribute("aria-selected",v==="beat");$("tb-mix").setAttribute("aria-selected",v==="mix");$("tb-lib").setAttribute("aria-selected",v==="lib");$("v-beat").style.display=v==="beat"?"":"none";$("v-mix").style.display=$("v-ai").style.display=v==="mix"?"block":"none";$("v-lib").style.display=v==="lib"?"block":"none";
+ if(beatBus)beatBus.gain.value=v==="mix"?$("bvol").value/100:1;try{const h="#"+(v==="mix"?"remix":v==="lib"?"sammlung":"beat");if(location.hash!==h&&(v==="mix"||location.hash))history.replaceState(null,"",h)}catch(e){}if(v==="mix"){D.A.draw(true);D.B.draw(true)}}
+const hashView=()=>location.hash==="#remix"?"mix":location.hash==="#sammlung"?"lib":"beat";
+$("tb-beat").onclick=()=>setView("beat");$("tb-mix").onclick=()=>setView("mix");$("tb-lib").onclick=()=>setView("lib");
+addEventListener("hashchange",()=>setView(hashView()));
 
 function start(d){let saved=d&&d.S;if(!saved){try{saved=JSON.parse(localStorage.getItem("beatlabor"))}catch(e){}}
  if(saved&&saved.grid){S=Object.assign(S,saved);for(const i of INST){const g=Array.isArray(S.grid[i.id])?S.grid[i.id]:[];S.grid[i.id]=g.concat(Array(Math.max(0,NS-g.length)).fill(0)).slice(0,NS);if(S.vol[i.id]==null)S.vol[i.id]=defVol(i.id)}S.len=[1,2,4,8].includes(S.len)?S.len:1;S.page=Math.min(S.page|0,S.len-1);if(S.follow==null)S.follow=true;S.snd=Object.assign(Object.fromEntries(INST.map(i=>[i.id,0])),saved.snd||{})}
  else{const p=PRESETS["Hip-Hop (Boom Bap)"];for(const k in p.g)S.grid[k]=parse(p.g[k]);S.bpm=p.bpm;S.swing=p.swing;applyKit(p.kit)}
- buildSeq();setView(location.hash==="#remix"?"mix":"beat");updAI();restoreSamples()}
+ buildSeq();setView(hashView());updAI();restoreSamples();renderLib();libAll().then(a=>{LIB=a.sort((x,y)=>y.created-x.created);renderLib()})}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 loopDraw();
 }
