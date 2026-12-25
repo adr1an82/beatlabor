@@ -62,6 +62,7 @@ nav button[aria-selected=true]{background:var(--acc);color:#fff}
 .vol{width:100%;height:24px}
 .snd{min-height:34px;font-size:14px;padding:0 6px;border-radius:8px;border:1px solid var(--line);background:var(--pn);width:100%}
 .rh .mu{justify-self:end}
+.rh .afx{grid-column:1/-1}
 .under{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:14px 0 6px}
 .under .sp{flex:1}
 .bars{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px;min-height:44px}
@@ -71,7 +72,7 @@ nav button[aria-selected=true]{background:var(--acc);color:#fff}
 .bars .sp{flex:1}
 .chk2{display:flex;gap:6px;align-items:center;font-size:14px;min-height:40px;padding:0 6px}
 .chk2 input{width:18px;height:18px;accent-color:var(--acc)}
-@media(max-width:760px){.rowx{grid-template-columns:minmax(0,1fr)}.rh{grid-template-columns:auto minmax(0,1fr) 34px 90px}.rh .nm{grid-row:1}.rh .snd{grid-column:2;grid-row:1}.rh .mu{grid-column:3;grid-row:1}.rh .vol{grid-column:4;grid-row:1}.pads{gap:3px}}
+@media(max-width:760px){.rowx{grid-template-columns:minmax(0,1fr)}.rh{grid-template-columns:auto minmax(0,1fr) 34px 90px}.rh .nm{grid-row:1}.rh .snd{grid-column:2;grid-row:1}.rh .mu{grid-column:3;grid-row:1}.rh .vol{grid-column:4;grid-row:1}.rh .afx{grid-column:2;grid-row:2}.pads{gap:3px}}
 </style>
 <main id="v-beat" class="w">
 <div class="transport">
@@ -91,11 +92,13 @@ nav button[aria-selected=true]{background:var(--acc);color:#fff}
 <button class="bt" id="undo">Rückgängig</button>
 <button class="bt" id="rand">Zufallsbeat</button>
 <button class="bt" id="clear">Alles leeren</button>
+<button class="bt" id="micb">Eigenes Adlib aufnehmen</button>
 <span class="sp"></span>
 <label class="c">Export-Länge<select id="brep"><option value="1">1× durchspielen</option><option value="2" selected>2× durchspielen</option><option value="4">4× durchspielen</option><option value="8">8× durchspielen</option></select></label>
 <button class="bt pri" id="bexp">Beat als WAV speichern</button>
 </div>
-<p class="hint">Tippe auf ein Feld, um einen Schlag zu setzen. Bei <b>808 Bass</b> und <b>Keys</b> wechselt jedes weitere Tippen die Tonhöhe (in der gewählten Tonart), nach dem höchsten Ton ist das Feld wieder aus. Unter jedem Instrument wählst du den Klang – allein beim Bass gibt es 20 Varianten (808 Glide, Fett, Clipped, Cloud …). Bei <b>Hi-Hat</b> wird beim zweiten und dritten Tippen ein 2×- bzw. 3×-Roll daraus. In <b>Akkorde</b> wählst du die Stufe in der Tonleiter, das Feld zeigt den Akkord (z. B. Am, F, G). Oben stellst du Grundton und Tonleiter ein und lädst Sound-Kits wie Deutschrap Trap, Straßenrap, Drill, Afrotrap oder Cloud Rap; die passenden Vorlagen beginnen mit „Deutschrap:“. In der Spur <b>Sound-FX</b> findest du Riser, Impact, Air Horn, Scratch und mehr, in <b>Adlibs</b> Stimmen wie „Hey“, „Yeah“ oder „Skrrt“ (synthetisch erzeugt). Bei beiden kannst du mit „Eigenes Sample“ auch eine eigene Aufnahme laden. Über <b>Länge</b> baust du Beats mit bis zu 8 Takten; mit „Takt kopieren“ und „Auf alle Takte“ geht das schnell. Leertaste startet und stoppt. Ein Klick auf den Namen spielt den Klang an.</p>
+<p class="hint">Tippe auf ein Feld, um einen Schlag zu setzen. Bei <b>808 Bass</b> und <b>Keys</b> wechselt jedes weitere Tippen die Tonhöhe (in der gewählten Tonart), nach dem höchsten Ton ist das Feld wieder aus. Unter jedem Instrument wählst du den Klang – allein beim Bass gibt es 20 Varianten (808 Glide, Fett, Clipped, Cloud …). Bei <b>Hi-Hat</b> wird beim zweiten und dritten Tippen ein 2×- bzw. 3×-Roll daraus. In <b>Akkorde</b> wählst du die Stufe in der Tonleiter, das Feld zeigt den Akkord (z. B. Am, F, G). Oben stellst du Grundton und Tonleiter ein und lädst Sound-Kits wie Deutschrap Trap, Straßenrap, Drill, Afrotrap oder Cloud Rap; die passenden Vorlagen beginnen mit „Deutschrap:“. In der Spur <b>Sound-FX</b> findest du Riser, Impact, Air Horn, Scratch und mehr. <b>Adlibs</b> enthält 48 gesprochene Ausrufe (Yeah, Let’s go, Skrrt, Brr, Digga, Safe … in zwei Stimmen), dazu Effekte wie Hall, Doppelt, Echo oder Telefon. Mit „Eigenes Adlib aufnehmen“ nimmst du deine eigene Stimme übers Mikrofon auf; mit „Eigenes Sample“ lädst du eine Datei. Über <b>Länge</b> baust du Beats mit bis zu 8 Takten; mit „Takt kopieren“ und „Auf alle Takte“ geht das schnell. Leertaste startet und stoppt. Ein Klick auf den Namen spielt den Klang an.</p>
+<div class="msg" id="micmsg"></div>
 <div id="bout"></div>
 <input type="file" id="sfile" accept="audio/*,.mp3,.wav,.m4a,.ogg" hidden>
 </main>
@@ -209,6 +212,7 @@ canvas.wf{width:100%;height:96px;display:block;border-radius:10px;background:var
 <div class="items" id="items"></div>
 </section>
 
+<script src="adlibs.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -221,14 +225,14 @@ const INST=[
 {id:"hat",n:"Hi-Hat",c:"#0b9e8a",roll:1},{id:"open",n:"Open Hat",c:"#13b3c9"},{id:"tom",n:"Tom",c:"#8a63d2"},
 {id:"perc",n:"Perc",c:"#7a8b2e"},{id:"bass",n:"808 Bass",c:"#3e63dd",mel:1},{id:"keys",n:"Melodie",c:"#d2603a",mel:1},{id:"chord",n:"Akkorde",c:"#8f5bd6",mel:1},{id:"fx",n:"Sound-FX",c:"#5b6170"},{id:"vox",n:"Adlibs",c:"#c2185b"}];
 const PRESETS={
-"Deutschrap: Trap":{bpm:140,swing:0,kit:"Deutschrap Trap",scale:"Natürliches Moll",g:{kick:"x......x..x.....",snare:"........x.......",clap:"........x.......",hat:"x.x.x.3.x.x.x2x.",open:"..............x.",bass:"1......1..1...5.",chord:"1.......6.......",keys:"5...3.......4..."}},
-"Deutschrap: Straßenrap":{bpm:150,swing:0,kit:"Straßenrap",scale:"Harmonisches Moll",g:{kick:"x.....x...x...x.",snare:"........x.......",clap:"........x.......",hat:"x.x.x.x.x.x.x3x.",open:"......x.......x.",bass:"1.....1...6.....",chord:"1.......5.......",keys:"1..3..5..3..2..7"}},
-"Deutschrap: Drill":{bpm:142,swing:0,kit:"Deutsch Drill",scale:"Harmonisches Moll",g:{kick:"x.....x.......x.",snare:"........x.......",clap:"........x.......",hat:"x..x..x.x..x.3x.",perc:"...x.......x....",bass:"1.....3...5...2.",chord:"1.......6.......",keys:"8.7.5.....3.4..."}},
-"Deutschrap: Afrotrap":{bpm:105,swing:0,kit:"Afrotrap",scale:"Natürliches Moll",g:{kick:"x..x..x...x..x..",snare:"..x..x..x.....x.",clap:"....x.......x...",hat:"x.xxx.xxx.xxx.xx",perc:"x.x..x.x..x.x...",bass:"1..1..3...4..1..",chord:"1.......4.......",keys:"5.3.5.3.4.2.4.2."}},
-"Deutschrap: Cloud Rap":{bpm:130,swing:0,kit:"Cloud Rap",scale:"Natürliches Moll",g:{kick:"x.........x.....",snare:"........x.......",clap:"........x.......",hat:"x...x...x...x2..",open:"......x.........",bass:"1.......5.......",chord:"1.......6.......",keys:"5.......3......."}},
-"Deutschrap: Boom Bap 90er":{bpm:92,swing:25,kit:"Boom Bap 90er",scale:"Natürliches Moll",g:{kick:"x......x..x..x..",snare:"....x.......x...",hat:"x.x.x.x.x.x.x.x.",open:"..............x.",perc:"...x.......x....",bass:"1......1..3.....",chord:"1.......4.......",keys:"1...3...4...3..."}},
-"Deutschrap: Melodic Trap":{bpm:150,swing:0,kit:"Melodic Trap",scale:"Natürliches Moll",g:{kick:"x.......x..x....",snare:"........x.......",clap:"........x.......",hat:"x.x.x.x.x.x.x3x.",open:"......x.........",bass:"1.......6...4...",chord:"1...6...4...5...",keys:"5.3.1.3.5.3.1.3."}},
-"Deutschrap: Plugg":{bpm:150,swing:0,kit:"Plugg",scale:"Dur",g:{kick:"x.........x.....",snare:"........x.......",hat:"x.x.x.x.x.x.x.x.",bass:"1..1...1..1...5.",chord:"1.......4.......",keys:"5.5.3.3.4.4.2.2."}},
+"Deutschrap: Trap":{adlib:"Yeah · Stimme 2",bpm:140,swing:0,kit:"Deutschrap Trap",scale:"Natürliches Moll",g:{kick:"x......x..x.....",snare:"........x.......",clap:"........x.......",hat:"x.x.x.3.x.x.x2x.",open:"..............x.",bass:"1......1..1...5.",chord:"1.......6.......",keys:"5...3.......4...",vox:".............x.."}},
+"Deutschrap: Straßenrap":{adlib:"Brr · Stimme 2",bpm:150,swing:0,kit:"Straßenrap",scale:"Harmonisches Moll",g:{kick:"x.....x...x...x.",snare:"........x.......",clap:"........x.......",hat:"x.x.x.x.x.x.x3x.",open:"......x.......x.",bass:"1.....1...6.....",chord:"1.......5.......",keys:"1..3..5..3..2..7",vox:"x..............."}},
+"Deutschrap: Drill":{adlib:"Gang · Stimme 2",bpm:142,swing:0,kit:"Deutsch Drill",scale:"Harmonisches Moll",g:{kick:"x.....x.......x.",snare:"........x.......",clap:"........x.......",hat:"x..x..x.x..x.3x.",perc:"...x.......x....",bass:"1.....3...5...2.",chord:"1.......6.......",keys:"8.7.5.....3.4...",vox:".......x........"}},
+"Deutschrap: Afrotrap":{adlib:"Ayy · Stimme 1",bpm:105,swing:0,kit:"Afrotrap",scale:"Natürliches Moll",g:{kick:"x..x..x...x..x..",snare:"..x..x..x.....x.",clap:"....x.......x...",hat:"x.xxx.xxx.xxx.xx",perc:"x.x..x.x..x.x...",bass:"1..1..3...4..1..",chord:"1.......4.......",keys:"5.3.5.3.4.2.4.2.",vox:"..x............."}},
+"Deutschrap: Cloud Rap":{adlib:"Yeah yeah · Stimme 1",bpm:130,swing:0,kit:"Cloud Rap",scale:"Natürliches Moll",g:{kick:"x.........x.....",snare:"........x.......",clap:"........x.......",hat:"x...x...x...x2..",open:"......x.........",bass:"1.......5.......",chord:"1.......6.......",keys:"5.......3.......",vox:"........x......."}},
+"Deutschrap: Boom Bap 90er":{adlib:"Uh · Stimme 2",bpm:92,swing:25,kit:"Boom Bap 90er",scale:"Natürliches Moll",g:{kick:"x......x..x..x..",snare:"....x.......x...",hat:"x.x.x.x.x.x.x.x.",open:"..............x.",perc:"...x.......x....",bass:"1......1..3.....",chord:"1.......4.......",keys:"1...3...4...3...",vox:".............x.."}},
+"Deutschrap: Melodic Trap":{adlib:"Woo · Stimme 1",bpm:150,swing:0,kit:"Melodic Trap",scale:"Natürliches Moll",g:{kick:"x.......x..x....",snare:"........x.......",clap:"........x.......",hat:"x.x.x.x.x.x.x3x.",open:"......x.........",bass:"1.......6...4...",chord:"1...6...4...5...",keys:"5.3.1.3.5.3.1.3.",vox:"......x........."}},
+"Deutschrap: Plugg":{adlib:"Okay · Stimme 1",bpm:150,swing:0,kit:"Plugg",scale:"Dur",g:{kick:"x.........x.....",snare:"........x.......",hat:"x.x.x.x.x.x.x.x.",bass:"1..1...1..1...5.",chord:"1.......4.......",keys:"5.5.3.3.4.4.2.2.",vox:"..x............."}},
 "Hip-Hop (Boom Bap)":{bpm:90,swing:20,kit:"Boom Bap",g:{kick:"x......x..x.....",snare:"....x.......x...",hat:"x.x.x.x.x.x.x.x.",open:"..............x.",bass:"1......1..3.....",keys:"1.......4......."}},
 "House":{bpm:124,swing:0,kit:"House",g:{kick:"x...x...x...x...",clap:"....x.......x...",hat:"..x...x...x...x.",open:"..x...x...x...x.",perc:".x...x.x..x..x..",bass:"..1...1...1...4."}},
 "Trap":{bpm:140,swing:0,kit:"Trap",g:{kick:"x......x..x.....",clap:"........x.......",snare:"........x.......",hat:"x.x.xxx.x.x.xxxx",open:"......x.........",bass:"1......1..1.....",keys:"5.......3......."}},
@@ -270,9 +274,21 @@ bass:["808 Klassik","808 Distortion","808 Slide","808 Lang","808 Punch","808 Har
 keys:["Synth","Pluck","Pad","Glocke","E-Piano","Klavier","Dunkles Klavier","Streicher","Chor","Flöte","Gitarre","Harfe","Orgel","Pizzicato","Lead","Mallet","Sad Bell"],
 chord:["Pad","Klavier","Streicher","Chor","Orgel","Dunkles Pad","Dunkles Klavier"],
 fx:["Riser","Downlifter","Impact","Air Horn","Laser","Scratch","Sirene","Reverse-Becken","Vinyl-Knistern","Eigenes Sample"],
-vox:["Hey!","Yeah","Uh","Ayy","Woo","Skrrt","Oh","Okay","Eigenes Sample"]};
+vox:["Roboter: Hey!","Roboter: Yeah","Roboter: Uh","Roboter: Ayy","Roboter: Woo","Roboter: Skrrt","Roboter: Oh","Roboter: Okay","Yeah · Stimme 1","Yeah yeah · Stimme 1","Uh · Stimme 1","Huh? · Stimme 1","Hey · Stimme 1","Ayy · Stimme 1","Okay · Stimme 1","Let's go · Stimme 1","Woo · Stimme 1","Skrrt · Stimme 1","Brr · Stimme 1","What? · Stimme 1","Aha · Stimme 1","Yo · Stimme 1","Come on · Stimme 1","Ooh · Stimme 1","Gang · Stimme 1","Facts · Stimme 1","Wow · Stimme 1","Haha · Stimme 1","Digga · Stimme 1","Safe · Stimme 1","Ey · Stimme 1","Jaja · Stimme 1","Yeah · Stimme 2","Yeah yeah · Stimme 2","Uh · Stimme 2","Huh? · Stimme 2","Hey · Stimme 2","Ayy · Stimme 2","Okay · Stimme 2","Let's go · Stimme 2","Woo · Stimme 2","Skrrt · Stimme 2","Brr · Stimme 2","What? · Stimme 2","Aha · Stimme 2","Yo · Stimme 2","Come on · Stimme 2","Ooh · Stimme 2","Gang · Stimme 2","Facts · Stimme 2","Wow · Stimme 2","Haha · Stimme 2","Digga · Stimme 2","Safe · Stimme 2","Ey · Stimme 2","Jaja · Stimme 2","Eigenes Sample"]};
+const AFX=["Trocken","Hall","Doppelt","Echo","Tief","Hoch","Telefon"],ADB={};
+let adlibsDone=false;
+async function loadAdlibs(){const L=window.ADLIBS||[];if(!L.length){adlibsDone=true;paint();return}const oc=new OfflineAudioContext(1,1,44100);for(const a of L){try{const bin=Uint8Array.from(atob(a.d),ch=>ch.charCodeAt(0));ADB[a.n]=await oc.decodeAudioData(bin.buffer)}catch(e){}}adlibsDone=true;paint()}
+const irC=new WeakMap();function irBuf(c){let b=irC.get(c);if(!b){const n=Math.floor(c.sampleRate*1.6);b=c.createBuffer(2,n,c.sampleRate);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3)}irC.set(c,b)}return b}
+function playAdlib(c,g,b,t,v){const fx=S.afx||"Trocken";g.gain.setValueAtTime(v,t);
+ const src=(rate,det,dest,when=t,pan=0)=>{const s=c.createBufferSource();s.buffer=b;s.playbackRate.value=rate;s.detune.value=det;let d=dest;if(pan&&c.createStereoPanner){const pn=c.createStereoPanner();pn.pan.value=pan;pn.connect(dest);d=pn}s.connect(d);s.start(when);s.stop(when+Math.min(b.duration/rate,8));return s};
+ const rate=fx==="Tief"?.84:fx==="Hoch"?1.2:1;
+ if(fx==="Telefon"){const bp=c.createBiquadFilter();bp.type="bandpass";bp.frequency.value=1600;bp.Q.value=.9;const ws=shaper(c,3);bp.connect(ws).connect(g);src(1,0,bp);return}
+ if(fx==="Doppelt"){src(1,-12,g,t,-.6);src(1,14,g,t+.018,.6);return}
+ src(rate,0,g);
+ if(fx==="Hall"){const cv=c.createConvolver();cv.buffer=irBuf(c);const wg=c.createGain();wg.gain.value=.4;cv.connect(wg).connect(g);src(rate,0,cv)}
+ if(fx==="Echo"){const bt=60/S.bpm/2;[1,2,3].forEach(i=>{const eg=c.createGain();eg.gain.value=.5**i;eg.connect(g);src(rate,0,eg,t+bt*i)})}}
 const CUST={};let sampleFor=null;
-function playCustom(c,g,id,t,v){const b=CUST[id];if(!b)return;const s=c.createBufferSource();s.buffer=b;g.gain.value=v;s.connect(g);s.start(t);s.stop(t+Math.min(b.duration,8))}
+function playCustom(c,g,id,t,v){const b=CUST[id];if(!b)return;if(id==="vox")return playAdlib(c,g,b,t,v);const s=c.createBufferSource();s.buffer=b;g.gain.value=v;s.connect(g);s.start(t);s.stop(t+Math.min(b.duration,8))}
 const KITS={"Standard":{},"Deutschrap Trap":{kick:"Trap Hart",snare:"Trap Crack",clap:"Trap Stack",hat:"Trap",open:"Trap Open",tom:"808 Tom",perc:"Rim",bass:"808 Fett",keys:"Dunkles Klavier",chord:"Dunkles Pad"},"Straßenrap":{kick:"Verzerrt",snare:"Trap",clap:"Trap Stack",hat:"Drill",open:"Trap Open",tom:"808 Tom",bass:"808 Clipped",keys:"Dunkles Klavier",chord:"Streicher"},"Deutsch Drill":{kick:"Drill",snare:"Drill Snap",clap:"Tight",hat:"Drill",open:"Zisch",tom:"Drill Tom",perc:"Rim",bass:"808 Drill Glide",keys:"Pizzicato",chord:"Chor"},"Afrotrap":{kick:"Afro",snare:"Afro Rim",clap:"Snap",hat:"Afro Shaker",perc:"Bongo",bass:"Afro-Bass",keys:"Mallet",chord:"Pad"},"Cloud Rap":{kick:"Cloud",snare:"Hall",clap:"Hall-Clap",hat:"Cloud",open:"Cloud Open",bass:"808 Cloud",keys:"Sad Bell",chord:"Pad"},"Boom Bap 90er":{kick:"Boom Bap",snare:"Fett",clap:"Vintage",hat:"Lo-Fi",perc:"Woodblock",bass:"Kontrabass",keys:"Klavier",chord:"Streicher"},"Melodic Trap":{kick:"Trap Kurz",snare:"Trap",clap:"Layer",hat:"Trap",open:"Trap Open",bass:"808 Boomy",keys:"Gitarre",chord:"Pad"},"Plugg":{kick:"Trap Kurz",snare:"Tight",clap:"Tight",hat:"Tight",bass:"808 Kurz",keys:"Lead",chord:"Pad"},"Trap":{kick:1,snare:2,clap:4,hat:5,open:3,perc:1,bass:2,keys:3},"Drill":{kick:1,snare:2,clap:2,hat:1,open:3,perc:1,bass:5,keys:2},"Boom Bap":{kick:3,snare:3,hat:4,perc:2,bass:7,keys:4},"House":{kick:1,snare:1,clap:1,hat:2,open:2,bass:4,keys:1},"Lo-Fi":{kick:5,snare:5,hat:3,perc:2,bass:7,keys:4},"Techno":{kick:4,clap:2,hat:2,open:1,tom:2,perc:1,bass:6,keys:1}};
 const shCache=new WeakMap();
 function shaper(c,k){let m=shCache.get(c);if(!m){m={};shCache.set(c,m)}if(!m[k]){const n=1024,cv=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;cv[i]=Math.tanh(k*x)/Math.tanh(k)}m[k]=cv}const ws=c.createWaveShaper();ws.curve=m[k];return ws}
@@ -371,7 +387,7 @@ function voice(c,out,id,t,v,deg,key){
   else if(k===3){osc(c,"sine",f*2,g,t,1.3);const hg=c.createGain();hg.gain.value=.35;hg.connect(g);osc(c,"sine",f*5.4,hg,t,.5);env(g,t,v*.25,1.2)}
   else if(k===4){const lp=F("lowpass",2200);osc(c,"sine",f,lp,t,1);const tg=c.createGain();tg.gain.value=.25;tg.connect(lp);osc(c,"triangle",f*2,tg,t,.4);env(g,t,v*.35,.9)}
   else{const lp=F("lowpass",2600);lp.frequency.setValueAtTime(2600,t);lp.frequency.exponentialRampToValueAtTime(700,t+.6);[-8,8].forEach(dt=>{const o=osc(c,"sawtooth",f,lp,t,.75);o.detune.value=dt});osc(c,"sine",f/2,lp,t,.75);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v*.22,t+.012);g.gain.exponentialRampToValueAtTime(.001,t+.7)}}
- else if(id==="fx"||id==="vox"){if(k===SND[id].length-1){playCustom(c,g,id,t,v);return}fxVoice(c,g,F,id,k,t,v)}
+ else if(id==="fx"||id==="vox"){if(k===SND[id].length-1){playCustom(c,g,id,t,v);return}if(id==="vox"&&k>=8){const b=ADB[SND.vox[k]];if(b)playAdlib(c,g,b,t,v);return}fxVoice(c,g,F,id,k,t,v)}
 }
 function fxVoice(c,g,F,id,k,t,v){const bar=240/S.bpm;
  if(id==="fx"){
@@ -417,13 +433,14 @@ function showCol(c){if(c===lastCol)return;lastCol=c;document.querySelectorAll(".
 function loopDraw(){cancelAnimationFrame(raf);const f=()=>{if(ctx){const now=ctx.currentTime;while(queue.length>1&&queue[1][1]<=now)queue.shift();if(playing&&queue.length&&queue[0][1]<=now)showCol(queue[0][0]);D.A.draw();D.B.draw();if(rec)$("rect").textContent="Aufnahme läuft · "+fmtT(recLen/ctx.sampleRate)}raf=requestAnimationFrame(f)};f()}
 
 function buildSeq(){
- $("seq").innerHTML=INST.map(i=>`<div class="rowx" style="--rc:${i.c}"><div class="rh"><button class="nm" data-prev="${i.id}" title="Klang anhören">${i.n}</button><button class="mu" data-mute="${i.id}" title="Stumm schalten" aria-label="${i.n} stumm schalten">M</button><select class="snd" data-snd="${i.id}" aria-label="Klang ${i.n}">${SND[i.id].map((n,k)=>`<option value="${k}">${esc(n)}</option>`).join("")}</select><input class="vol" type="range" min="0" max="100" id="v-${i.id}" data-vol="${i.id}" aria-label="Lautstärke ${i.n}"></div><div class="pads">${Array.from({length:16},(_,s)=>`<button class="pad" data-r="${i.id}" data-i="${s}" aria-label="${i.n} Schritt ${s+1}"></button>`).join("")}</div></div>`).join("");
+ $("seq").innerHTML=INST.map(i=>`<div class="rowx" style="--rc:${i.c}"><div class="rh"><button class="nm" data-prev="${i.id}" title="Klang anhören">${i.n}</button><button class="mu" data-mute="${i.id}" title="Stumm schalten" aria-label="${i.n} stumm schalten">M</button><select class="snd" data-snd="${i.id}" aria-label="Klang ${i.n}">${SND[i.id].map((n,k)=>`<option value="${k}">${esc(n)}</option>`).join("")}</select>${i.id==="vox"?`<select class="snd afx" data-afx aria-label="Adlib-Effekt">${AFX.map(n=>`<option>${esc(n)}</option>`).join("")}</select>`:""}<input class="vol" type="range" min="0" max="100" id="v-${i.id}" data-vol="${i.id}" aria-label="Lautstärke ${i.n}"></div><div class="pads">${Array.from({length:16},(_,s)=>`<button class="pad" data-r="${i.id}" data-i="${s}" aria-label="${i.n} Schritt ${s+1}"></button>`).join("")}</div></div>`).join("");
  paint()}
 function noteName(id,deg){if(id==="chord"){const c=chordSemis(deg),q=c[1]-c[0],f=c[2]-c[0];return NOTES[(48+S.key+c[0])%12]+(f===6?"°":q===3?"m":"")}return NOTES[((id==="bass"?36:60)+S.key+sc()[deg-1])%12]}
 function paint(){const o=S.page*16;document.querySelectorAll(".pad").forEach(p=>{const id=p.dataset.r,v=S.grid[id][o+ +p.dataset.i];p.classList.toggle("x",!!v);const I=INST.find(i=>i.id===id);p.textContent=v?(I.mel?noteName(id,v):I.roll&&v>1?v+"×":""):""});
  document.querySelectorAll("[data-mute]").forEach(b=>b.classList.toggle("on",!!S.mute[b.dataset.mute]));
  document.querySelectorAll("[data-vol]").forEach(r=>r.value=S.vol[r.dataset.vol]);
- document.querySelectorAll("[data-snd]").forEach(r=>{r.value=S.snd[r.dataset.snd]||0;const id=r.dataset.snd;if(id==="fx"||id==="vox"){const op=r.options[r.options.length-1];op.textContent=CUST[id]?"Eigenes: "+CUST[id].nm.slice(0,18):"Eigenes Sample laden …"}});
+ {const a=document.querySelector("[data-afx]");if(a)a.value=S.afx||"Trocken"}
+ document.querySelectorAll("[data-snd]").forEach(r=>{r.value=S.snd[r.dataset.snd]||0;const id=r.dataset.snd;if(id==="fx"||id==="vox"){const op=r.options[r.options.length-1];op.textContent=CUST[id]?"Eigenes: "+CUST[id].nm.slice(0,18):"Eigenes Sample laden …";if(id==="vox"&&adlibsDone)for(let k=8;k<r.options.length-1;k++){const ok=!!ADB[SND.vox[k]];r.options[k].disabled=!ok;r.options[k].textContent=SND.vox[k]+(ok?"":" (nicht geladen)")}}});
  $("blen").value=S.len;
  $("bars").innerHTML=S.len>1?`<span class="hint">Takt</span>${Array.from({length:S.len},(_,b)=>`<button class="bt ${b===S.page?"cur":""}" data-bar="${b}" aria-label="Takt ${b+1} anzeigen">${b+1}</button>`).join("")}<label class="chk2"><input type="checkbox" id="follow" ${S.follow?"checked":""}> Mitlaufen</label><span class="sp"></span><button class="bt" data-bt="copy">Takt kopieren</button><button class="bt" data-bt="paste" ${CB?"":"disabled"}>Einfügen</button><button class="bt" data-bt="all">Auf alle Takte</button><button class="bt" data-bt="clr">Takt leeren</button>`:`<span class="hint">Mit „Länge“ oben baust du Beats mit 2, 4 oder 8 Takten.</span>`;
  $("bpm").value=S.bpm;$("mbpm").value=S.bpm;$("swing").value=S.swing;$("swv").textContent=S.swing+" %";$("key").value=S.key;$("scale").value=S.scale;$("mvol").value=S.mvol;
@@ -433,13 +450,13 @@ $("seq").addEventListener("click",e=>{const p=e.target.closest(".pad");if(p){pus
   if(S.grid[id][s]){ac();voice(ctx,beatBus,id,ctx.currentTime+.01,S.vol[id]/100,S.grid[id][s],S.key)}paint();return}
  const m=e.target.closest("[data-mute]");if(m){S.mute[m.dataset.mute]=!S.mute[m.dataset.mute];paint();return}
  const pv=e.target.closest("[data-prev]");if(pv){ac();voice(ctx,beatBus,pv.dataset.prev,ctx.currentTime+.01,S.vol[pv.dataset.prev]/100,1,S.key)}});
-$("seq").addEventListener("change",e=>{const r=e.target.closest("[data-snd]");if(r){const id=r.dataset.snd;S.snd[id]=+r.value;if((id==="fx"||id==="vox")&&+r.value===SND[id].length-1){sampleFor=id;$("sfile").click();paint();return}paint();ac();voice(ctx,beatBus,r.dataset.snd,ctx.currentTime+.01,S.vol[r.dataset.snd]/100,1,S.key)}});
+$("seq").addEventListener("change",e=>{if(e.target.matches("[data-afx]")){S.afx=e.target.value;paint();ac();voice(ctx,beatBus,"vox",ctx.currentTime+.01,S.vol.vox/100,1,S.key);return}const r=e.target.closest("[data-snd]");if(r){const id=r.dataset.snd;S.snd[id]=+r.value;if((id==="fx"||id==="vox")&&+r.value===SND[id].length-1){sampleFor=id;$("sfile").click();paint();return}paint();ac();voice(ctx,beatBus,r.dataset.snd,ctx.currentTime+.01,S.vol[r.dataset.snd]/100,1,S.key)}});
 $("seq").addEventListener("input",e=>{const r=e.target.closest("[data-vol]");if(r){S.vol[r.dataset.vol]=+r.value;store();snapshot()}});
 $("key").innerHTML=NOTES.map((n,i)=>`<option value="${i}">${n}</option>`).join("");
 $("scale").innerHTML=Object.keys(SCALES).map(k=>`<option>${esc(k)}</option>`).join("");
 $("scale").onchange=e=>{S.scale=e.target.value;paint()};
 $("preset").innerHTML+=Object.keys(PRESETS).map(k=>`<option>${esc(k)}</option>`).join("");
-$("preset").onchange=e=>{const p=PRESETS[e.target.value];if(!p)return;pushUndo();S.grid=emptyGrid();for(const k in p.g)S.grid[k]=parse(p.g[k]);fillBars(0);S.bpm=p.bpm;S.swing=p.swing;if(p.scale)S.scale=p.scale;if(p.kit)applyKit(p.kit);e.target.value="";paint()};
+$("preset").onchange=e=>{const p=PRESETS[e.target.value];if(!p)return;pushUndo();S.grid=emptyGrid();for(const k in p.g)S.grid[k]=parse(p.g[k]);fillBars(0);S.bpm=p.bpm;S.swing=p.swing;if(p.scale)S.scale=p.scale;if(p.kit)applyKit(p.kit);if(p.adlib){const ai=SND.vox.indexOf(p.adlib);if(ai>=0)S.snd.vox=ai}e.target.value="";paint()};
 let CB=null;
 function fillBars(from,force=true){for(let b=0;b<S.len;b++){if(b===from)continue;for(const i of INST){const g=S.grid[i.id];if(!force&&g.slice(b*16,b*16+16).some(v=>v))continue;for(let k=0;k<16;k++)g[b*16+k]=g[from*16+k]}}}
 $("blen").onchange=e=>{const n=+e.target.value,o=S.len;S.len=n;if(n>o){for(let b=o;b<n;b++){if(INST.every(i=>S.grid[i.id].slice(b*16,b*16+16).every(v=>!v)))for(const i of INST)for(let k=0;k<16;k++)S.grid[i.id][b*16+k]=S.grid[i.id][(b%o)*16+k]}}if(S.page>=n)S.page=n-1;paint()};
@@ -519,6 +536,23 @@ async function convertOne(f){const m=$("vmsg"),pb=$("vprog"),bar=$("vbar"),nm=f.
   await addLib({name:nm,src:isVid?"Video":"Datei",dur:buf.duration,mp3});bar.style.width="100%";m.textContent=`Fertig: „${nm}“ (${fmtT(buf.duration)}) liegt jetzt als MP3 in deiner Sammlung.`}
  catch(e){m.className="msg err";m.textContent=`„${nm}“: ${e.message||"Umwandeln fehlgeschlagen."}`}
  setTimeout(()=>{pb.hidden=true;bar.style.width="0"},1200)}
+
+let micRec=null;
+$("micb").onclick=async()=>{const b=$("micb"),m=$("micmsg");m.className="msg";
+ if(micRec){micRec.stop();return}
+ ac();let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:true}})}catch(e){m.className="msg err";m.textContent=e&&e.name==="NotFoundError"?"Kein Mikrofon gefunden.":"Das Mikrofon ist hier nicht verfügbar oder wurde nicht erlaubt.";return}
+ const srcN=ctx.createMediaStreamSource(stream),pr=ctx.createScriptProcessor(4096,1,1),chunks=[];let len=0;const t0=Date.now();
+ pr.onaudioprocess=e=>{chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));len+=e.inputBuffer.length;m.textContent="Aufnahme läuft … "+((Date.now()-t0)/1000).toFixed(1)+" s – sag dein Adlib und tippe dann auf „Aufnahme beenden“.";if(len>ctx.sampleRate*10)micRec.stop()};
+ const mute=ctx.createGain();mute.gain.value=0;srcN.connect(pr);pr.connect(mute).connect(ctx.destination);
+ b.textContent="Aufnahme beenden";b.classList.add("hot");
+ micRec={stop:async()=>{micRec=null;pr.disconnect();srcN.disconnect();stream.getTracks().forEach(tr=>tr.stop());b.textContent="Eigenes Adlib aufnehmen";b.classList.remove("hot");
+  const d=new Float32Array(len);let o=0;for(const ch of chunks){d.set(ch,o);o+=ch.length}
+  let pk=0;for(const x of d)pk=Math.max(pk,Math.abs(x));if(pk<.02){m.className="msg err";m.textContent="Es war nichts zu hören – bitte näher ans Mikrofon.";return}
+  const th=pk*.06;let a=0,z=d.length-1;while(a<z&&Math.abs(d[a])<th)a++;while(z>a&&Math.abs(d[z])<th)z--;a=Math.max(0,a-Math.floor(ctx.sampleRate*.02));z=Math.min(d.length,z+Math.floor(ctx.sampleRate*.08));
+  const n=z-a,buf=ctx.createBuffer(1,n,ctx.sampleRate),out=buf.getChannelData(0),f=Math.min(n>>1,Math.floor(ctx.sampleRate*.005));for(let i=0;i<n;i++)out[i]=d[a+i]/pk*.9;for(let i=0;i<f;i++){out[i]*=i/f;out[n-1-i]*=i/f}
+  buf.nm="Mein Adlib";CUST.vox=buf;S.snd.vox=SND.vox.length-1;idbSet("s-vox",{name:"Mein Adlib",data:await wav(buf).arrayBuffer()});paint();voice(ctx,beatBus,"vox",ctx.currentTime+.05,S.vol.vox/100,1,S.key);
+  m.textContent=`Aufgenommen (${buf.duration.toFixed(1)} s) und als Adlib gesetzt. Es liegt auch in deiner Sammlung.`;
+  try{await addLib({name:"Mein Adlib "+new Date().toLocaleTimeString("de-AT",{hour:"2-digit",minute:"2-digit"}),src:"Aufnahme",dur:buf.duration,mp3:await toMp3(buf,192)})}catch(x){}}}};
 let convQ=Promise.resolve();
 function convertFiles(fl){for(const f of[...fl])convQ=convQ.then(()=>convertOne(f))}
 {const vd=$("vdrop");vd.ondragover=e=>{e.preventDefault();vd.classList.add("ov")};vd.ondragleave=()=>vd.classList.remove("ov");vd.ondrop=e=>{e.preventDefault();vd.classList.remove("ov");convertFiles(e.dataTransfer.files)};$("vfile").onchange=e=>{const fl=[...e.target.files];e.target.value="";convertFiles(fl)}}
@@ -664,9 +698,9 @@ $("tb-beat").onclick=()=>setView("beat");$("tb-mix").onclick=()=>setView("mix");
 addEventListener("hashchange",()=>setView(hashView()));
 
 function start(d){let saved=d&&d.S;if(!saved){try{saved=JSON.parse(localStorage.getItem("beatlabor"))}catch(e){}}
- if(saved&&saved.grid){S=Object.assign(S,saved);for(const i of INST){const g=Array.isArray(S.grid[i.id])?S.grid[i.id]:[];S.grid[i.id]=g.concat(Array(Math.max(0,NS-g.length)).fill(0)).slice(0,NS);if(S.vol[i.id]==null)S.vol[i.id]=defVol(i.id)}S.len=[1,2,4,8].includes(S.len)?S.len:1;if(!SCALES[S.scale])S.scale="Moll-Pentatonik";S.page=Math.min(S.page|0,S.len-1);if(S.follow==null)S.follow=true;S.snd=Object.assign(Object.fromEntries(INST.map(i=>[i.id,0])),saved.snd||{})}
- else{const p=PRESETS["Hip-Hop (Boom Bap)"];for(const k in p.g)S.grid[k]=parse(p.g[k]);S.bpm=p.bpm;S.swing=p.swing;applyKit(p.kit)}
- buildSeq();setView(hashView());updAI();restoreSamples();renderLib();libAll().then(a=>{LIB=a.sort((x,y)=>y.created-x.created);renderLib()})}
+ if(saved&&saved.grid){S=Object.assign(S,saved);for(const i of INST){const g=Array.isArray(S.grid[i.id])?S.grid[i.id]:[];S.grid[i.id]=g.concat(Array(Math.max(0,NS-g.length)).fill(0)).slice(0,NS);if(S.vol[i.id]==null)S.vol[i.id]=defVol(i.id)}S.len=[1,2,4,8].includes(S.len)?S.len:1;if(!SCALES[S.scale])S.scale="Moll-Pentatonik";S.page=Math.min(S.page|0,S.len-1);if(S.follow==null)S.follow=true;S.snd=Object.assign(Object.fromEntries(INST.map(i=>[i.id,0])),saved.snd||{});if(!saved.v2&&S.snd.vox===8)S.snd.vox=SND.vox.length-1;if(!AFX.includes(S.afx))S.afx="Trocken"}
+ else{const p=PRESETS["Hip-Hop (Boom Bap)"];for(const k in p.g)S.grid[k]=parse(p.g[k]);S.bpm=p.bpm;S.swing=p.swing;applyKit(p.kit);S.snd.vox=Math.max(0,SND.vox.indexOf("Yeah · Stimme 2"));S.afx="Trocken"}S.v2=true;
+ buildSeq();setView(hashView());updAI();restoreSamples();loadAdlibs();renderLib();libAll().then(a=>{LIB=a.sort((x,y)=>y.created-x.created);renderLib()})}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 loopDraw();
 }
